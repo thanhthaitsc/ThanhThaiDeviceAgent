@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.thanhthai.deviceagent.R
+import com.thanhthai.deviceagent.command.CommandDispatcher
+import com.thanhthai.deviceagent.command.CommandExecutor
 import com.thanhthai.deviceagent.manager.DeviceManager
 import com.thanhthai.deviceagent.util.NetworkUtil
 import kotlinx.coroutines.*
@@ -34,12 +36,16 @@ class HeartbeatService : Service() {
 
     private var heartbeatInterval = DEFAULT_INTERVAL
     private lateinit var deviceManager: DeviceManager
+    private lateinit var dispatcher: CommandDispatcher
 
     override fun onCreate() {
         super.onCreate()
         isRunning = true
-        deviceManager =
-            DeviceManager(this)
+        deviceManager = DeviceManager(this)
+        dispatcher = CommandDispatcher(
+            deviceManager,
+            CommandExecutor(this)
+        )
         createNotificationChannel()
 
         startForeground(
@@ -81,25 +87,68 @@ class HeartbeatService : Service() {
         }
     }
     //gui heartbeat
+//    private suspend fun sendHeartbeat() {
+//        deviceManager
+//            .heartbeat()
+//            .onSuccess { response ->
+//                heartbeatInterval = maxOf(
+//                    response.data.next_heartbeat * 1000L, RETRY_INTERVAL
+//                )
+//                Timber.i(
+//                    "Heartbeat success, next = ${response.data.next_heartbeat}s"
+//                )
+//            }
+//            .onFailure { e ->
+//                if (e is CancellationException) {
+//                    return@onFailure
+//                }
+//                Timber.e(e, "Heartbeat failed")
+//                heartbeatInterval = RETRY_INTERVAL
+//            }
+//    }
     private suspend fun sendHeartbeat() {
         deviceManager
             .heartbeat()
             .onSuccess { response ->
                 heartbeatInterval = maxOf(
-                    response.data.next_heartbeat * 1000L, RETRY_INTERVAL
+                    response.data.next_heartbeat * 1000L,
+                    RETRY_INTERVAL
                 )
                 Timber.i(
                     "Heartbeat success, next = ${response.data.next_heartbeat}s"
                 )
+                // Sau heartbeat thành công
+                checkCommand()
             }
             .onFailure { e ->
-                if (e is CancellationException) {
+                if (e is CancellationException)
                     return@onFailure
-                }
-                Timber.e(e, "Heartbeat failed")
+                Timber.e(e)
                 heartbeatInterval = RETRY_INTERVAL
             }
     }
+
+    private suspend fun checkCommand() {
+        deviceManager
+            .getNextCommand()
+            .onSuccess { response ->
+                val command = response.command
+                if (command == null) {
+                    Timber.d("No pending command")
+                    return@onSuccess
+                }
+                Timber.i(
+                    "Receive command : ${command.command} (id=${command.id})"
+                )
+                dispatcher.dispatch(command)
+                // Sprint 5.2.2:
+                // Chỉ log, chưa thực thi.
+            }
+            .onFailure {
+                Timber.e(it, "Get command failed")
+            }
+    }
+
     override fun onDestroy() {
         isRunning = false
 
@@ -110,7 +159,6 @@ class HeartbeatService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
-
 
     private fun createNotification(): Notification {
         return NotificationCompat.Builder(
