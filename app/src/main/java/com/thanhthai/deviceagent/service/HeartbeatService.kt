@@ -9,8 +9,8 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.thanhthai.deviceagent.R
-import com.thanhthai.deviceagent.command.CommandDispatcher
-import com.thanhthai.deviceagent.command.CommandExecutor
+import com.thanhthai.deviceagent.model.command.CommandDispatcher
+import com.thanhthai.deviceagent.model.command.CommandExecutor
 import com.thanhthai.deviceagent.manager.DeviceManager
 import com.thanhthai.deviceagent.util.NetworkUtil
 import kotlinx.coroutines.*

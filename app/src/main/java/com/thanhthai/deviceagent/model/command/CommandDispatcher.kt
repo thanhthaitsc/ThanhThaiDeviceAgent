@@ -1,5 +1,6 @@
-package com.thanhthai.deviceagent.command
+package com.thanhthai.deviceagent.model.command
 
+import com.thanhthai.deviceagent.command.Command
 import com.thanhthai.deviceagent.manager.DeviceManager
 import timber.log.Timber
 

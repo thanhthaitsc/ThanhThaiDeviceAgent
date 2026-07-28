@@ -6,7 +6,9 @@ plugins {
 android {
     namespace = "com.thanhthai.deviceagent"
     compileSdk = 36
-
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
         applicationId = "com.thanhthai.deviceagent"
         minSdk = 24

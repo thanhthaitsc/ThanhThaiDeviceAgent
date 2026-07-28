@@ -1,4 +1,4 @@
-package com.thanhthai.deviceagent.command
+package com.thanhthai.deviceagent.model.command
 
 object CommandStatus {
 

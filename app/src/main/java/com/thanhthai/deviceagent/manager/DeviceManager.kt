@@ -2,7 +2,7 @@ package com.thanhthai.deviceagent.manager
 
 import android.content.Context
 import com.thanhthai.deviceagent.repository.DeviceRepository
-import com.thanhthai.deviceagent.util.DeviceInfoProvider
+import com.thanhthai.deviceagent.util.RegisterRequestFactory
 import com.thanhthai.deviceagent.util.TokenManager
 import timber.log.Timber
 
@@ -16,10 +16,10 @@ class DeviceManager(
         if (TokenManager.hasToken(context)) {
             return true
         }
-        Timber.i("No token. Register device...")
+        Timber.Forest.i("No token. Register device...")
         val request =
-            DeviceInfoProvider(context)
-                .getRegisterRequest()
+            RegisterRequestFactory(context)
+                .create()
         return repository
             .register(request)
             .fold(
@@ -28,11 +28,11 @@ class DeviceManager(
                         context,
                         response.data.token
                     )
-                    Timber.i("Register success")
+                    Timber.Forest.i("Register success")
                     true
                 },
                 onFailure = {
-                    Timber.e(it, "Register failed")
+                    Timber.Forest.e(it, "Register failed")
                     false
                 }
             )
